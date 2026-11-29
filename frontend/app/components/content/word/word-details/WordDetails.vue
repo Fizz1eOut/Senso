@@ -13,13 +13,15 @@
     entry: DictionaryEntry
   }
   defineProps<WordDetailsProps>();
+
+  const emit = defineEmits<{ close: [] }>();
 </script>
 
 <template>
   <div v-if="entry" class="word-details">
     <app-container size="sm">
       <div class="word-details__body">
-        <word-details-header :entry="entry" />
+        <word-details-header :entry="entry" @close="emit('close')" />
         <word-details-translations :entry="entry" />
         <word-details-meanings :entry="entry" />
         <word-details-collocations :entry="entry" />
