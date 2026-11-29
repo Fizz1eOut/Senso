@@ -17,6 +17,7 @@
     isReady,
     translate,
     onLoaderComplete,
+    closeEntry,
   } = useTranslate();
 </script>
 
@@ -38,14 +39,19 @@
     </div>
 
     <div class="search-stage">
-      <word-loader
-        v-if="showLoader"
-        :word="submittedWord"
-        :ready="isReady"
-        @complete="onLoaderComplete"
-      />
-      <word-details v-else-if="entry" :entry="entry" />
-      <word-empty-state v-else @pick="translate" />
+      <transition name="sheet">
+        <div v-if="showLoader || entry" class="search-stage__sheet">
+          <word-loader
+            v-if="showLoader"
+            :word="submittedWord"
+            :ready="isReady"
+            @complete="onLoaderComplete"
+          />
+          <word-details v-else-if="entry" :entry="entry" @close="closeEntry" />
+        </div>
+      </transition>
+
+      <word-empty-state v-if="!showLoader && !entry" @pick="translate" />
     </div>
   </div>
 </template>
@@ -81,6 +87,25 @@
       height: auto;
       border-right: 0;
       border-bottom: 1px solid var(--border);
+    }
+
+    .search-stage__sheet {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background-color: var(--bg-base);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding-top: 20px;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .sheet-enter-active,
+    .sheet-leave-active {
+      transition: transform 0.3s ease;
+    }
+    .sheet-enter-from,
+    .sheet-leave-to {
+      transform: translateY(100%);
     }
   }
 </style>

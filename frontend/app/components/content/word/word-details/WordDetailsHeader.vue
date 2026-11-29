@@ -15,6 +15,8 @@
   }
   const props = defineProps<WordDetailsProps>();
 
+  const emit = defineEmits<{ close: [] }>();
+
   const { play, isPlaying } = useSpeak();
   const store = useWordsStore();
 
@@ -41,7 +43,7 @@
           />
         </app-button>
 
-        <app-button class="word-details-header__close icon-button">
+        <app-button class="word-details-header__close icon-button"  @click="emit('close')">
           <app-icon
             name="cross"
             color="var(--text-secondary)"

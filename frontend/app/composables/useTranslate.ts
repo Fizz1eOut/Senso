@@ -66,6 +66,10 @@ export function useTranslate() {
     isLoading.value = false;
   }
 
+  function closeEntry() {
+    entry.value = null;
+  }
+
   onBeforeUnmount(() => clearTimeout(loaderTimer));
 
   return {
@@ -77,5 +81,6 @@ export function useTranslate() {
     isReady,
     translate,
     onLoaderComplete,
+    closeEntry,
   };
 }
