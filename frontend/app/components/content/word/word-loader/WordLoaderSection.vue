@@ -60,10 +60,8 @@
     align-items: center;
     gap: var(--gap-sm);
     margin-bottom: var(--space-sm);
-    font-size: var(--fs-xs);
-    font-weight: var(--fw-medium);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    font-size: var(--fs-lg);
+    font-weight: var(--fw-bold);
     color: var(--text-muted);
     transition: color var(--transition-base);
   }
