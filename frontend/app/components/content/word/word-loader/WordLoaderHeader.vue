@@ -4,8 +4,8 @@
 
   const props = defineProps<{ word: string; solidTags: boolean; finishing: boolean }>();
 
-  const TAG_WIDTHS = [36, 78, 62];
-  const ACTION_WIDTHS = [84, 76, 80];
+  const TAG_WIDTHS = [34, 96];
+  const ACTION_WIDTHS = [78, 72];
   const FREQ_DOTS = 10;
 
   const chars = computed(() =>
@@ -33,16 +33,19 @@
 
     <word-loader-bone
       class="word-loader__translation" 
-      :width="220" 
-      :height="22"
+      :width="150" 
+      :height="18"
       :solid="solidTags" 
     />
 
     <div class="word-loader__tags">
       <div class="word-loader__tag-list">
         <word-loader-bone
-          v-for="w in TAG_WIDTHS" :key="w"
-          shape="pill" :width="w" :height="22"
+          v-for="w in TAG_WIDTHS" 
+          :key="w"
+          shape="pill" 
+          :width="w" 
+          :height="22"
           :solid="solidTags" />
       </div>
       <div class="word-loader__freq">
@@ -53,13 +56,18 @@
           class="dot"
           :style="{ '--i': n }" 
         />
+        <word-oader-bone class="word-loader__freq-value" :width="24" :height="10" />
       </div>
     </div>
 
     <div class="word-loader__actions">
       <span
-        v-for="w in ACTION_WIDTHS" :key="w" class="word-loader__action"
-        :style="{ width: w + 'px' }" />
+        v-for="w in ACTION_WIDTHS" 
+        :key="w" 
+        class="word-loader__action"
+        :style="{ width: w + 'px' }" 
+      />
+      <word-loader-bone class="word-loader__hint" :width="160" :height="10" />
     </div>
   </header>
 </template>
@@ -121,6 +129,19 @@
   .word-loader__freq-label { 
     margin-right: 5px;
    }
+   .word-loader__freq-value { 
+    margin-left: 5px;
+   }
+   .word-loader__actions { 
+    display: flex; 
+    align-items: center; 
+    gap: var(--gap-sm); 
+    margin-top: var(--space-sm); 
+  }
+  .word-loader__hint { 
+    margin-left: var(--gap-xs);
+  }
+
   .dot {
     width: 5px;
     height: 5px;
