@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { toRef, type Component } from 'vue';
+  import AppContainer from '~/components/base/AppContainer.vue';
   import WordLoaderTranslations from '~/components/content/word/word-loader/WordLoaderTranslations.vue';
   import WordLoaderCollocations from '~/components/content/word/word-loader/WordLoaderCollocations.vue';
   import WordLoaderExamples from '~/components/content/word/word-loader/WordLoaderExamples.vue';
@@ -37,26 +38,28 @@
 
 <template>
   <div class="loader" role="status" :aria-label="COPY.ariaLabel(word)">
-    <div class="glow" aria-hidden="true" />
+    <app-container size="sm">
+      <div class="glow" aria-hidden="true" />
 
-    <div aria-hidden="true">
-      <word-loader-header :word="word" :solid-tags="activeStage > 0" :finishing="finishing" />
+      <div aria-hidden="true">
+        <word-loader-header :word="word" :solid-tags="activeStage > 0" :finishing="finishing" />
 
-      <word-loader-progress :progress="progress" :slow="isSlow" />
+        <word-loader-progress :progress="progress" :slow="isSlow" />
 
-      <word-loader-section
-        v-for="(s, i) in SECTIONS"
-        :key="s.key"
-        :label="s.label"
-        :index="i"
-        :state="stateOf(i)"
-        :finishing="finishing"
-      >
-        <component :is="SHAPES[s.key]" />
-      </word-loader-section>
+        <word-loader-section
+          v-for="(s, i) in SECTIONS"
+          :key="s.key"
+          :label="s.label"
+          :index="i"
+          :state="stateOf(i)"
+          :finishing="finishing"
+        >
+          <component :is="SHAPES[s.key]" />
+        </word-loader-section>
 
-      <word-loader-pair v-if="pair" :pair="pair" />
-    </div>
+        <word-loader-pair v-if="pair" :pair="pair" />
+      </div>
+    </app-container>
   </div>
 </template>
 
@@ -66,6 +69,8 @@
   isolation: isolate;
   color: var(--text-primary);
   font-family: var(--ff-base);
+  max-width: 1000px;
+  width: 100%;
 }
 
 .glow {
