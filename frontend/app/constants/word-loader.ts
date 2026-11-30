@@ -11,8 +11,8 @@ export const SECTIONS = [
   { key: 'translations', label: 'All translations' },
   { key: 'meanings', label: 'Meanings' },
   { key: 'collocations', label: 'Collocations' },
-  { key: 'family', label: 'Word family' },
   { key: 'examples', label: 'Examples' },
+  { key: 'family', label: 'Word family' },
   { key: 'takeaway', label: 'Key takeaway' },
 ] as const;
 
