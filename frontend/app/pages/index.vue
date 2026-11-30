@@ -63,12 +63,11 @@
   }
   .search-panel {
     flex: 0 0 350px;
-    height: 100dvh;
-    border-right: 1px solid var(--border);
   }
   .search-stage {
     flex: 1 1 0;
     min-width: 0;
+    border-left: 1px solid var(--border);
   }
 
   @media (max-width: 1024px) {
@@ -88,7 +87,9 @@
       border-right: 0;
       border-bottom: 1px solid var(--border);
     }
-
+    .search-stage {
+      border-left: none;
+    }
     .search-stage__sheet {
       position: fixed;
       inset: 0;
