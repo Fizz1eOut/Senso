@@ -2,9 +2,10 @@ import { ref, onBeforeUnmount } from 'vue';
 import { translateWord } from '~/api/translate';
 import { getTranslateErrorMessage } from '~/utils/translate-error';
 import { useWordsStore } from '~/stores/wordsStore';
-import type { DictionaryEntry } from '~/types/word.types';;
+import type { DictionaryEntry } from '~/types/word.types';
 
 const LOADER_DELAY_MS = 250;
+const LOADER_COMPLETE_FALLBACK_MS = 5_000;
 
 export function useTranslate() {
   const wordsStore = useWordsStore();
@@ -18,15 +19,26 @@ export function useTranslate() {
 
   let pending: DictionaryEntry | null = null;
   let loaderTimer: ReturnType<typeof setTimeout> | undefined;
+  let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
+  let abortController: AbortController | undefined;
+  let isUnmounted = false;
 
   function resetLoader() {
     clearTimeout(loaderTimer);
+    clearTimeout(fallbackTimer);
     showLoader.value = false;
     isReady.value = false;
   }
 
+  function finish() {
+    resetLoader();
+    isLoading.value = false;
+  }
+
   async function translate(word: string) {
-    if (isLoading.value) return;
+    abortController?.abort();
+    const controller = new AbortController();
+    abortController = controller;
 
     isLoading.value = true;
     errorMessage.value = '';
@@ -37,13 +49,19 @@ export function useTranslate() {
 
     loaderTimer = setTimeout(() => (showLoader.value = true), LOADER_DELAY_MS);
 
-    const { data, error } = await translateWord(word);
+    const { data, error } = await translateWord(word, controller.signal);
+
+    if (isUnmounted || controller !== abortController) return;
 
     clearTimeout(loaderTimer);
 
+    if (error?.kind === 'aborted') {
+      finish();
+      return;
+    }
+
     if (error || !data) {
-      resetLoader();
-      isLoading.value = false;
+      finish();
       errorMessage.value = getTranslateErrorMessage(error);
       return;
     }
@@ -53,6 +71,7 @@ export function useTranslate() {
     if (showLoader.value) {
       pending = data;
       isReady.value = true;
+      fallbackTimer = setTimeout(onLoaderComplete, LOADER_COMPLETE_FALLBACK_MS);
     } else {
       entry.value = data;
       isLoading.value = false;
@@ -60,17 +79,22 @@ export function useTranslate() {
   }
 
   function onLoaderComplete() {
+    if (isUnmounted || !isReady.value) return;
+
     entry.value = pending;
     pending = null;
-    resetLoader();
-    isLoading.value = false;
+    finish();
   }
 
   function closeEntry() {
     entry.value = null;
   }
 
-  onBeforeUnmount(() => clearTimeout(loaderTimer));
+  onBeforeUnmount(() => {
+    isUnmounted = true;
+    resetLoader();
+    abortController?.abort();
+  });
 
   return {
     entry,
