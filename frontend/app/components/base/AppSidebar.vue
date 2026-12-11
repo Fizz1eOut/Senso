@@ -4,6 +4,7 @@
   import AppUnderlay from '~/components/base/AppUnderlay.vue';
   import AppDivider from '~/components/base/AppDivider.vue';
   import AppThemeSwitcher from '~/components/base/AppThemeSwitcher.vue';
+  import AuthModal from '~/components/content/auth/AuthModal.vue';
 </script>
 
 <template>
@@ -16,8 +17,13 @@
               <div>Senso <span>EN · RU</span></div>
             </NuxtLink>
           </div>
-          <div class="header__theme-switcher">
-            <app-theme-switcher />
+          <div class="header__row">
+            <div class="header__theme-switcher">
+              <app-theme-switcher />
+            </div>
+            <div class="header__auth">
+              <auth-modal />
+            </div>
           </div>
         </div>
         <div class="sidebar__body">
@@ -30,6 +36,9 @@
             <app-divider />
             <div class="sidebar__theme-switcher">
               <app-theme-switcher size="full" />
+            </div>
+            <div class="sidebar__auth">
+              <auth-modal size="full" />
             </div>
           </div>
         </div>
@@ -73,10 +82,15 @@
     border-radius: var(--radius-md);
   }
 
-  .sidebar__theme-switcher {
+  .sidebar__auth {
+    margin-top: var(--space-md);
+  }
+  .sidebar__theme-switcher,
+  .sidebar__auth {
     display: block;
   }
-  .header__theme-switcher {
+  .header__theme-switcher,
+  .header__auth {
     display: none;
   }
 
@@ -95,11 +109,29 @@
       align-items: center;
       gap: 10px;
     }
-    .header__theme-switcher {
+    .header__theme-switcher,
+    .header__auth {
       display: block;
     }
-    .sidebar__theme-switcher {
+    .sidebar__theme-switcher,
+    .sidebar__auth {
       display: none;
+    }
+
+    .header__row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    :deep(.auth-modal__button) {
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-full);
+      width: 32px;
+      height: 36px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
     }
   }
 </style>
