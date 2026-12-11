@@ -1,55 +1,60 @@
 <script setup lang="ts">
-  import { ref, computed, useSlots } from 'vue';
+  import { ref, useAttrs } from 'vue';
 
-  interface SearchInputProps {
-    modelValue: string | number;
+  defineOptions({ inheritAttrs: false });
+
+  interface InputProps {
+    modelValue?: string | number;
     placeholder?: string;
     type?: string;
     disabled?: boolean;
     readonly?: boolean;
   }
-  const props = defineProps<SearchInputProps>();
+  defineProps<InputProps>();
 
-  const emit = defineEmits(['update:modelValue']);
+  const emit = defineEmits<{
+    'update:modelValue': [value: string];
+  }>();
 
-  const slots = useSlots();
-
+  const attrs = useAttrs();
   const inputRef = ref<HTMLInputElement | null>(null);
 
   defineExpose({
     focus: () => inputRef.value?.focus()
   });
 
-  const hasIconBefore = computed(() => !!slots['icon-before']?.());
-  const hasIconAfter = computed(() => !!slots['icon-after']?.());
-  const inputValue = computed({
-    get: () => props.modelValue,
-    set: (newValue: string | number) => emit('update:modelValue', newValue),
-  });
+  const getInputAttrs = () => {
+    const { class: _class, style: _style, ...rest } = attrs;
+    return rest;
+  };
 
   const handleInput = (event: Event) => {
-    const target = event.target as HTMLInputElement;
-    emit('update:modelValue', target.value);
+    emit('update:modelValue', (event.target as HTMLInputElement).value);
   };
 </script>
 
 <template>
-  <div 
-    :class="{
-      'has-icon-before': hasIconBefore,
-      'has-icon-after': hasIconAfter,
-    }"
+  <div
     class="input-wrapper"
+    :class="[
+      attrs.class,
+      {
+        'has-icon-before': $slots['icon-before'],
+        'has-icon-after': $slots['icon-after']
+      }
+    ]"
+    :style="attrs.style as any"
   >
     <div class="icon-before">
-      <slot name="icon-before"/>
+      <slot name="icon-before" />
     </div>
 
     <input
+      v-bind="getInputAttrs()"
       ref="inputRef"
-      v-model="inputValue"
-      :type="type || 'text'"
       class="input"
+      :type="type || 'text'"
+      :value="modelValue"
       :placeholder="placeholder"
       :disabled="disabled"
       :readonly="readonly"
@@ -57,11 +62,10 @@
     >
 
     <div class="icon-after">
-      <slot name="icon-after"/>
+      <slot name="icon-after" />
     </div>
   </div>
 </template>
-
 <style scoped>
   .input-wrapper {
     position: relative;
@@ -105,16 +109,7 @@
     align-items: center;
   }
 
-  ::-webkit-input-placeholder {
-    color: var(--text-muted);
-  }
-  :-moz-placeholder { 
-    color: var(--text-muted);
-  }
-  ::-moz-placeholder { 
-    color: var(--text-muted);
-  }
-  :-ms-input-placeholder {
+  .input::placeholder {
     color: var(--text-muted);
   }
 </style>
