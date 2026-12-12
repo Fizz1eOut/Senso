@@ -26,6 +26,7 @@ export interface WordExample {
 }
 
 export interface DictionaryEntry {
+  id: string;
   word: string;
   transcription: string | null;
   shortTranslation: string;
