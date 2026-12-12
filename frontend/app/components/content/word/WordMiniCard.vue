@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { computed } from 'vue';
   import AppButton from '~/components/base/AppButton.vue';
   import AppUnderlay from '~/components/base/AppUnderlay.vue';
   import AppContainer from '~/components/base/AppContainer.vue';
@@ -6,19 +7,21 @@
   import AppLevelBadge from '~/components/base/AppLevelBadge.vue';
   import type { WordRecord } from '~/types/word-record.types';
   import { formatTime } from '~/utils/format-time';
-  import { useWordsStore } from '~/stores/wordsStore';
+  import { useWordActions } from '~/composables/useWordActions';
+  import { normalizeWord } from '~/utils/normalize-word';
 
   interface WordMiniCardProps {
     record: WordRecord
     time?: boolean
   }
-  defineProps<WordMiniCardProps>();
+  const props = defineProps<WordMiniCardProps>();
 
   const emit = defineEmits<{
     (e: 'select', word: string): void 
   }>();
 
-  const store = useWordsStore();
+  const key = computed(() => normalizeWord(props.record.word));
+  const { isFavorite, toggleFavorite } = useWordActions(key);
 </script>
 
 <template>
@@ -28,13 +31,13 @@
         <app-button type="button" class="mini-card__group" @click="emit('select', record.word)">
           <div class="mini-card__head">
             <div class="mini-card__row">
-              <div class="mini-card__word">{{ record.entry.word }}</div>
+              <div class="mini-card__word">{{ record.word }}</div>
               <app-level-badge :level="record.entry.level" />
             </div>
-            <div class="mini-card__favorites" @click.stop="store.toggleFavorite(record.word)">
+            <div class="mini-card__favorites" @click.stop="toggleFavorite">
               <app-icon 
-                :name="record.status === 'learning' ? 'star-full' : 'star'"
-                :color="record.status === 'learning' ?  'var(--favorite)' : 'var(--text-secondary)'"
+                :name="isFavorite ? 'star-full' : 'star'"
+                :color="isFavorite ? 'var(--favorite)' : 'var(--text-secondary)'"
                 size="var(--space-md)"
               />
             </div>
