@@ -27,6 +27,14 @@ type DictionaryEntryRow = {
   audio_url: string | null;
 };
 
+type UserWordRow = {
+  user_id: string;
+  entry_id: string;
+  status: 'learning' | 'learned';
+  saved_at: string;
+  learned_at: string | null;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -44,6 +52,22 @@ export type Database = {
           >;
         Update: Partial<DictionaryEntryRow>;
         Relationships: [];
+      };
+
+      user_words: {
+        Row: UserWordRow;
+        Insert: Omit<UserWordRow, 'saved_at' | 'learned_at'> &
+          Partial<Pick<UserWordRow, 'saved_at' | 'learned_at'>>;
+        Update: Partial<UserWordRow>;
+        Relationships: [
+          {
+            foreignKeyName: 'user_words_entry_id_fkey';
+            columns: ['entry_id'];
+            isOneToOne: false;
+            referencedRelation: 'dictionary_entries';
+            referencedColumns: ['id'];
+          },
+        ];
       };
     };
     Views: { [_ in never]: never };
