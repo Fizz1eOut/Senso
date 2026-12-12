@@ -2,12 +2,15 @@ import { ref, computed, toRaw } from 'vue';
 import { defineStore } from 'pinia';
 import { normalizeWord } from '~/utils/normalize-word';
 import { getAllWords, putWord, deleteWords } from '~/utils/words-db';
+import { useAuthStore } from '~/stores/authStore';
+import { upsertUserWord, deleteUserWord, fetchEntryIdByWord } from '~/api/user-words';
 import type { DictionaryEntry } from '~/types/word.types';
-import type { WordRecord, WordStatus } from '~/types/word-record.types';
+import type { WordRecord, WordStatus, SaveResult } from '~/types/word-record.types';
 
 const HISTORY_LIMIT = 7;
 
 export const useWordsStore = defineStore('words', () => {
+  const auth = useAuthStore();
   const records = ref<WordRecord[]>([]);
 
   const history = computed(() =>
@@ -42,7 +45,7 @@ export const useWordsStore = defineStore('words', () => {
     try {
       await putWord(toRaw(record));
     } catch (e) {
-      console.error('Не удалось сохранить слово', e);
+      console.error('Failed to save the word', e);
     }
   }
 
@@ -58,7 +61,7 @@ export const useWordsStore = defineStore('words', () => {
     try {
       await deleteWords(stale.map((r) => r.word));
     } catch (e) {
-      console.error('Не удалось почистить историю', e);
+      console.error('Failed to clean up history', e);
     }
   }
 
@@ -82,31 +85,60 @@ export const useWordsStore = defineStore('words', () => {
     await cleanup();
   }
 
-  async function toggleFavorite(word: string) {
-    const record = records.value.find((r) => r.word === word);
-    if (!record) return;
+  async function applyStatus(word: string, next: WordStatus | null): Promise<SaveResult> {
+    if (!auth.isAuthenticated || !auth.user) return { ok: false, reason: 'unauthorized' };
 
-    if (record.status === 'learning') {
+    const record = records.value.find((r) => r.word === word);
+    if (!record) return { ok: false, reason: 'error' };
+
+    if (!record.entry.id) {
+      const id = await fetchEntryIdByWord(record.word);
+      if (!id) return { ok: false, reason: 'error' };
+      record.entry.id = id;
+    }
+
+    const prev = { status: record.status, savedAt: record.savedAt, learnedAt: record.learnedAt };
+
+    if (next === null) {
       record.status = null;
       record.savedAt = null;
       record.learnedAt = null;
     } else {
-      record.status = 'learning';
-      record.savedAt = Date.now();
-      record.learnedAt = null;
+      record.status = next;
+      record.savedAt = next === 'learning' ? Date.now() : (record.savedAt ?? Date.now());
+      record.learnedAt = next === 'learned' ? Date.now() : null;
     }
+
+    const userId = auth.user.id;
+    const { error } = next === null
+      ? await deleteUserWord(userId, record.entry.id)
+      : await upsertUserWord({
+        userId,
+        entryId: record.entry.id,
+        status: next,
+        savedAt: record.savedAt!,
+        learnedAt: record.learnedAt,
+      });
+
+    if (error) {
+      Object.assign(record, prev);
+      return { ok: false, reason: 'error' };
+    }
+
     await persist(record);
     await cleanup();
+    return { ok: true };
   }
 
-  async function setStatus(word: string, status: WordStatus) {
+  function toggleFavorite(word: string): Promise<SaveResult> {
     const record = records.value.find((r) => r.word === word);
-    if (!record || record.status === status) return;
+    return applyStatus(word, record?.status === 'learning' ? null : 'learning');
+  }
 
-    record.status = status;
-    record.savedAt = status === 'learning' ? Date.now() : record.savedAt;
-    record.learnedAt = status === 'learned' ? Date.now() : null;
-    await persist(record);
+  async function setStatus(word: string, status: WordStatus): Promise<SaveResult> {
+    const record = records.value.find((r) => r.word === word);
+    if (record?.status === status) return { ok: true };
+    return applyStatus(word, status);
   }
 
   return {

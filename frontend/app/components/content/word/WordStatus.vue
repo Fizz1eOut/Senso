@@ -1,19 +1,14 @@
 <script setup lang="ts">
   import { computed } from 'vue';
-  import { useWordsStore } from '~/stores/wordsStore';
+  import { useWordActions } from '~/composables/useWordActions';
   import { normalizeWord } from '~/utils/normalize-word';
   import type { WordStatus } from '~/types/word-record.types';
   import AppButton from '~/components/base/AppButton.vue';
 
   const props = defineProps<{ word: string }>();
 
-  const store = useWordsStore();
-
   const key = computed(() => normalizeWord(props.word));
-
-  const status = computed(
-    () => store.records.find((r) => r.word === key.value)?.status ?? null,
-  );
+  const { status, setStatus } = useWordActions(key);
 
   const STATUSES: { value: WordStatus; label: string }[] = [
     { value: 'learning', label: 'Learning' },
@@ -34,7 +29,7 @@
           { 'word-status__button--active': status === s.value },
         ]"
         :aria-pressed="status === s.value"
-        @click="store.setStatus(key, s.value)"
+        @click="setStatus(s.value)"
       >
         {{ s.label }}
       </app-button>
