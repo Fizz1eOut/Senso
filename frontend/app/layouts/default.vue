@@ -1,12 +1,15 @@
 <script setup lang="ts">
   import AppSidebar from '@/components/base/AppSidebar.vue';
   import AppTabBar from '@/components/base/AppTabBar.vue';
+  import AuthModalWindow from '~/components/content/auth/AuthModalWindow.vue';
+
 </script>
 
 <template>
   <div class="layout">
     <AppSidebar />
     <AppTabBar />
+    <auth-modal-window />
 
     <main class="layout__main">
       <slot />
