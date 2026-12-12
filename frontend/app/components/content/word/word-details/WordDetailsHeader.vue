@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { computed } from 'vue';
   import { useSpeak } from '@/composables/useSpeak';
-  import { useWordsStore } from '~/stores/wordsStore';
+  import { useWordActions } from '~/composables/useWordActions';
   import { normalizeWord } from '~/utils/normalize-word';
   import type { DictionaryEntry } from '~/types/word.types';
   import AppIcon from '~/components/base/AppIcon.vue';
@@ -18,13 +18,9 @@
   const emit = defineEmits<{ close: [] }>();
 
   const { play, isPlaying } = useSpeak();
-  const store = useWordsStore();
 
   const key = computed(() => normalizeWord(props.entry.word));
-
-  const status = computed(
-    () => store.records.find((r) => r.word === key.value)?.status ?? null,
-  ); 
+  const { isFavorite, toggleFavorite } = useWordActions(key);
 </script>
 
 <template>
@@ -35,15 +31,19 @@
       </div>
 
       <div class="word-details-header__actions">
-        <app-button class="word-details-header__favorite icon-button" @click="store.toggleFavorite(key)">
+        <app-button
+          class="word-details-header__favorite icon-button"
+          :aria-pressed="isFavorite"
+          @click="toggleFavorite"
+        >
           <app-icon
-            :name="status === 'learning' ? 'star-full' : 'star'"
-            :color="status === 'learning' ? 'var(--favorite)' : 'var(--text-secondary)'"
+            :name="isFavorite ? 'star-full' : 'star'"
+            :color="isFavorite ? 'var(--favorite)' : 'var(--text-secondary)'"
             size="var(--space-lg)"
           />
         </app-button>
 
-        <app-button class="word-details-header__close icon-button"  @click="emit('close')">
+        <app-button class="word-details-header__close icon-button" @click="emit('close')">
           <app-icon
             name="cross"
             color="var(--text-secondary)"
@@ -61,7 +61,7 @@
         :aria-label="`Listen to the word ${entry.word}`"
         @click="play(entry.word, entry.audioUrl)"
       >
-        <app-icon 
+        <app-icon
           name="speaker"
           color="var(--text-secondary)"
           size="var(--space-lg)"
@@ -82,7 +82,7 @@
         <app-level-badge :level="entry.level" />
         <div class="word-details-header__style">Style: {{ entry.style }}</div>
       </div>
-      <word-frequency :frequency="entry.frequency" /> 
+      <word-frequency :frequency="entry.frequency" />
     </div>
 
     <word-status :word="entry.word" />
