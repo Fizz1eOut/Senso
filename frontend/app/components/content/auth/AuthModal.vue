@@ -1,80 +1,27 @@
 <script setup lang="ts">
-  import { ref, computed  } from 'vue';
   import AppButton from '~/components/base/AppButton.vue';
-  import AppModal from '~/components/base/AppModal.vue';
-  import AuthSignIn from '~/components/content/auth/AuthSignIn.vue';
-  import AuthSignUp from '~/components/content/auth/AuthSignUp.vue';
   import AppIcon from '~/components/base/AppIcon.vue';
   import AuthUser from '~/components/content/auth/AuthUser.vue';
   import { useAuthStore } from '~/stores/authStore';
-
-  type AuthView = 'signin' | 'signup';
+  import { useAuthModal } from '~/composables/useAuthModal';
 
   withDefaults(
-    defineProps<{
-      size?: 'small' | 'full'
-    }>(),
-    {
-      size: 'small',
-    }
+    defineProps<{ size?: 'small' | 'full' }>(),
+    { size: 'small' },
   );
 
-  const content: Record<AuthView, { title: string; description: string }> = {
-    signin: {
-      title: 'Welcome back',
-      description: 'Sign in to save words and track your progress'
-    },
-    signup: {
-      title: 'Create account',
-      description: 'Start building your vocabulary today'
-    }
-  };
-
   const authStore = useAuthStore();
-  const view = ref<AuthView>('signin');
-
-  const current = computed(() => content[view.value]);
-
-  const isOpen = ref(false);
-
-  const openModal = () => {
-    view.value = 'signin';
-    isOpen.value = true;
-  };
-  
-  const closeModal = () => {
-    isOpen.value = false;
-  };
+  const { open } = useAuthModal();
 </script>
 
 <template>
   <auth-user v-if="authStore.isAuthenticated" :size="size" />
-  <div v-else size="full" class="auth-modal">
-    <app-button class="auth-modal__button" @click="openModal">
-      <app-icon 
-        name="user"
-        color="var(--text-secondary)"
-        size="var(--fs-xl)"
-      />
+  <div v-else class="auth-modal">
+    <app-button class="auth-modal__button" @click="open()">
+      <app-icon name="user" color="var(--text-secondary)" size="var(--fs-xl)" />
       <span v-if="size === 'full'" class="auth-modal__label">Sign In</span>
     </app-button>
   </div>
-
-  <app-modal :model-value="isOpen" @close="closeModal">
-    <template #title>{{ current.title }}</template>
-    <template #description>{{ current.description }}</template>
-
-    <auth-sign-in
-      v-if="view === 'signin'"
-      @signup="view = 'signup'"
-      @success="closeModal"
-    />
-    <auth-sign-up
-      v-else
-      @signin="view = 'signin'"
-      @success="closeModal"
-    />
-  </app-modal>
 </template>
 
 <style scoped>
