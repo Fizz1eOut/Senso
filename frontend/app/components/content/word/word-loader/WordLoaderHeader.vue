@@ -56,7 +56,7 @@
           class="dot"
           :style="{ '--i': n }" 
         />
-        <word-oader-bone class="word-loader__freq-value" :width="24" :height="10" />
+        <word-loader-bone class="word-loader__freq-value" :width="24" :height="10" />
       </div>
     </div>
 
