@@ -8,6 +8,7 @@ export interface Meaning {
 export interface Collocation {
   phrase: string;
   translation: string;
+  word: string;
 }
 
 export interface TranslationGroup {

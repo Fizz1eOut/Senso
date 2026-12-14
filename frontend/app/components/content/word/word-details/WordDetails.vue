@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { provide, computed } from 'vue';
   import type { DictionaryEntry } from '~/types/word.types';
   import AppContainer from '~/components/base/AppContainer.vue';
   import WordDetailsHeader from '~/components/content/word/word-details/WordDetailsHeader.vue';
@@ -12,7 +13,8 @@
   interface WordDetailsProps {
     entry: DictionaryEntry
   }
-  defineProps<WordDetailsProps>();
+  const props = defineProps<WordDetailsProps>();
+  provide('highlightWord', computed(() => props.entry.word));
 
   const emit = defineEmits<{ close: [] }>();
 </script>
