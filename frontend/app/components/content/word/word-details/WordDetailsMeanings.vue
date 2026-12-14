@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import type { DictionaryEntry } from '~/types/word.types';
   import AppSubtitle from '~/components/base/AppSubtitle.vue';
+  import WordHighlightedText from '~/components/content/word/WordHighlightedText.vue';
  
   interface WordDetailsMeaningsProps {
     entry: DictionaryEntry
@@ -19,11 +20,15 @@
         class="meanings__item"
       >
         <div class="meanings__head">
-          <div class="meanings__pattern">{{ meaning.pattern }}</div>
+          <div class="meanings__pattern">
+            <word-highlighted-text :text="meaning.pattern" :word="entry.word" />
+          </div>
           <div class="meanings__translation">{{ meaning.translation }}</div>
         </div>
         <div class="meanings__example">
-          <div class="meanings__en">{{ meaning.exampleEn }}</div>
+          <div class="meanings__en">
+            <word-highlighted-text :text="meaning.exampleEn" :word="entry.word" />
+          </div>
           <div class="meanings__ru">{{ meaning.exampleRu }}</div>
         </div>
       </li>
