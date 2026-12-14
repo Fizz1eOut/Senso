@@ -4,6 +4,7 @@
   import AppSubtitle from '~/components/base/AppSubtitle.vue';
   import AppButton from '~/components/base/AppButton.vue';
   import AppIcon from '~/components/base/AppIcon.vue';
+  import WordHighlightedText from '~/components/content/word/WordHighlightedText.vue';
  
   interface WordDetailsExamplesProps {
     entry: DictionaryEntry
@@ -26,7 +27,9 @@
         <div class="examples__index">{{ index + 1 }}</div> 
         <div class="examples__content">
           <div class="examples__example">
-            <div class="examples__pattern">{{ example.en }}</div>
+            <div class="examples__pattern">
+              <word-highlighted-text :text="example.en" :word="entry.word" />
+            </div>
             <app-button
               type="button"
               class="examples__speak icon-button"
@@ -43,7 +46,6 @@
           </div>
           <p class="examples__translation">— {{ example.ru }}</p>
         </div>
-
       </li>
     </ul>
   </div>
