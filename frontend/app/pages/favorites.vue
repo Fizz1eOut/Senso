@@ -1,13 +1,112 @@
 <script setup lang="ts">
+  import { ref, computed, onMounted } from 'vue';
+  import { storeToRefs } from 'pinia';
+  import { useWordsStore } from '~/stores/wordsStore';
+  import WordDetails from '~/components/content/word/word-details/WordDetails.vue';
+  import WordMiniCard from '~/components/content/word/WordMiniCard.vue';
+  import AppTitle from '~/components/base/AppTitle.vue';
+  import AppDivider from '~/components/base/AppDivider.vue';
+  import AppContainer from '~/components/base/AppContainer.vue';
 
+  const wordsStore = useWordsStore();
+  const { favorites } = storeToRefs(wordsStore);
+  const selectedKey = ref<string | null>(null);
+  
+  const selectedRecord = computed(
+    () => favorites.value.find((item) => item.word === selectedKey.value) ?? null,
+  );
+  const selectedEntry = computed(() => selectedRecord.value?.entry ?? null);
+
+  function closeEntry() {
+    selectedKey.value = null;
+  }
+
+  onMounted(() => {
+    wordsStore.load();
+  });
 </script>
 
 <template>
-  <div>
-    Hello on the favorites page
+  <div class="favorite-words" :class="{ 'has-selected': selectedEntry }">
+    <div v-if="favorites.length > 0" class="favorite-words__panel">
+      <app-container>
+        <div class="favorite-words__header">
+          <app-title>
+            Saved words
+          </app-title>
+
+          <app-divider />
+        </div>
+        <div class="favorite-words__group">
+          <word-mini-card
+            v-for="record in favorites"
+            :key="record.word"
+            :record="record"
+            class="favorite-words__item"
+            @select="selectedKey = $event"
+          />
+        </div>
+      </app-container>
+    </div>
+
+    <div class="favorite-words__stage">
+      <transition name="sheet">
+        <div v-if="selectedEntry" class="favorite-words__sheet">
+          <word-details :entry="selectedEntry" @close="closeEntry" />
+        </div>
+      </transition>
+    </div>
   </div>
 </template>
 
 <style scoped>
+  .has-selected .favorite-words__item {
+    max-width: 100%;
+  }
+  .has-selected .favorite-words__panel {
+    flex: 0 0 350px;
+  }
+  .favorite-words.has-selected {
+    display: flex;
+    align-items: flex-start;
+  }
+  .favorite-words__group {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 10px;
+    align-items: start;
+  }
+  .favorite-words__header {
+    margin-bottom: var(--space-lg); 
+  }
+  .favorite-words__stage {
+    flex: 1 1 0;
+    min-width: 0;
+    border-left: 1px solid var(--border);
+  }
 
+  .sheet-enter-active,
+  .sheet-leave-active {
+    transition: transform 0.3s ease;
+  }
+  .sheet-enter-from,
+  .sheet-leave-to {
+    transform: translateY(100%);
+  }
+
+  @media (max-width: 991px) {
+    .favorite-words__stage {
+      border-left: none;
+    }
+    .favorite-words__sheet {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background-color: var(--bg-base);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding-top: 20px;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+  }
 </style>
