@@ -2,20 +2,28 @@
   import { ref, computed, onMounted } from 'vue';
   import { storeToRefs } from 'pinia';
   import { useWordsStore } from '~/stores/wordsStore';
+  import { useMediaQuery } from '~/composables/useMediaQuery';
   import WordDetails from '~/components/content/word/word-details/WordDetails.vue';
   import WordMiniCard from '~/components/content/word/WordMiniCard.vue';
   import AppTitle from '~/components/base/AppTitle.vue';
   import AppDivider from '~/components/base/AppDivider.vue';
   import AppContainer from '~/components/base/AppContainer.vue';
+  import AppSlider from '~/components/base/AppSlider.vue';
 
   const wordsStore = useWordsStore();
   const { favorites } = storeToRefs(wordsStore);
-  const selectedKey = ref<string | null>(null);
   
+  const selectedKey = ref<string | null>(null);
+  const isMobile = useMediaQuery('(max-width: 991px)');
+
   const selectedRecord = computed(
     () => favorites.value.find((item) => item.word === selectedKey.value) ?? null,
   );
   const selectedEntry = computed(() => selectedRecord.value?.entry ?? null);
+
+  const selectedIndex = computed(() =>
+    favorites.value.findIndex((item) => item.word === selectedKey.value),
+  );
 
   function closeEntry() {
     selectedKey.value = null;
@@ -52,7 +60,20 @@
     <div class="favorite-words__stage">
       <transition name="sheet">
         <div v-if="selectedEntry" class="favorite-words__sheet">
-          <word-details :entry="selectedEntry" @close="closeEntry" />
+          <app-slider
+            v-if="isMobile"
+            :items="favorites"
+            :item-key="(record) => record.word"
+            :start-index="selectedIndex"
+            :options="{ padding: { left: 24, right: 24 }, gap: 12 }"
+            @change="(_, record) => (selectedKey = record.word)"
+          >
+            <template #default="{ item }">
+              <word-details :entry="item.entry" @close="closeEntry" />
+            </template>
+          </app-slider>
+
+          <word-details v-else :entry="selectedEntry" @close="closeEntry" />
         </div>
       </transition>
     </div>
@@ -94,19 +115,20 @@
     transform: translateY(100%);
   }
 
-  @media (max-width: 991px) {
-    .favorite-words__stage {
-      border-left: none;
-    }
-    .favorite-words__sheet {
-      position: fixed;
-      inset: 0;
-      z-index: 100;
-      background-color: var(--bg-base);
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      padding-top: 20px;
-      padding-bottom: env(safe-area-inset-bottom);
-    }
+@media (max-width: 991px) {
+  .favorite-words__sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background-color: var(--overlay, rgb(0 0 0 / 0.6));
+    overflow: hidden;
+    padding-top: 20px;
+    padding-bottom: env(safe-area-inset-bottom);
   }
+
+  .favorite-words__sheet :deep(.app-slider__slide) {
+    background-color: var(--bg-base);
+    border-radius: 16px;
+  }
+}
 </style>

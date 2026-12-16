@@ -19,6 +19,7 @@ export default defineNuxtConfig({
     types: '~~/types/database.ts',
   },
   css: [
+    '@splidejs/splide/css/core',
     '~/assets/styles/tokens.css',
     '~/assets/styles/theme.css',
     '~/assets/styles/main.css'
