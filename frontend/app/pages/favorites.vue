@@ -1,8 +1,10 @@
 <script setup lang="ts">
-  import { ref, computed, onMounted } from 'vue';
+  import { ref, computed, watch, onMounted } from 'vue';
   import { storeToRefs } from 'pinia';
   import { useWordsStore } from '~/stores/wordsStore';
   import { useMediaQuery } from '~/composables/useMediaQuery';
+  import { normalizeLevel, type Level } from '~/constants/levels';
+  import WordLevelFilter from '~/components/content/word/WordLevelFilter.vue';
   import WordDetails from '~/components/content/word/word-details/WordDetails.vue';
   import WordMiniCard from '~/components/content/word/WordMiniCard.vue';
   import AppTitle from '~/components/base/AppTitle.vue';
@@ -12,22 +14,31 @@
 
   const wordsStore = useWordsStore();
   const { favorites } = storeToRefs(wordsStore);
-  
+
+  const activeLevel = ref<Level | null>(null);
   const selectedKey = ref<string | null>(null);
   const isMobile = useMediaQuery('(max-width: 991px)');
 
-  const selectedRecord = computed(
-    () => favorites.value.find((item) => item.word === selectedKey.value) ?? null,
+  const levels = computed(() => favorites.value.map((item) => item.entry.level));
+
+  const filteredFavorites = computed(() =>
+    activeLevel.value
+      ? favorites.value.filter((item) => normalizeLevel(item.entry.level) === activeLevel.value)
+      : favorites.value,
   );
-  const selectedEntry = computed(() => selectedRecord.value?.entry ?? null);
 
   const selectedIndex = computed(() =>
-    favorites.value.findIndex((item) => item.word === selectedKey.value),
+    filteredFavorites.value.findIndex((item) => item.word === selectedKey.value),
+  );
+  const selectedEntry = computed(
+    () => filteredFavorites.value[selectedIndex.value]?.entry ?? null,
   );
 
   function closeEntry() {
     selectedKey.value = null;
   }
+
+  watch(activeLevel, closeEntry);
 
   onMounted(() => {
     wordsStore.load();
@@ -39,15 +50,18 @@
     <div v-if="favorites.length > 0" class="favorite-words__panel">
       <app-container>
         <div class="favorite-words__header">
-          <app-title>
-            Saved words
-          </app-title>
-
+          <app-title>Saved words</app-title>
+          <word-level-filter 
+            v-model="activeLevel" 
+            :levels="levels" 
+            class="favorite-words__level--filter" 
+          />
           <app-divider />
         </div>
+
         <div class="favorite-words__group">
           <word-mini-card
-            v-for="record in favorites"
+            v-for="record in filteredFavorites"
             :key="record.word"
             :record="record"
             class="favorite-words__item"
@@ -62,7 +76,7 @@
         <div v-if="selectedEntry" class="favorite-words__sheet">
           <app-slider
             v-if="isMobile"
-            :items="favorites"
+            :items="filteredFavorites"
             :item-key="(record) => record.word"
             :start-index="selectedIndex"
             :options="{ padding: { left: 24, right: 24 }, gap: 12 }"
@@ -81,6 +95,9 @@
 </template>
 
 <style scoped>
+  .favorite-words__level--filter {
+    margin-top: var(--space-md);
+  }
   .has-selected .favorite-words__item {
     max-width: 100%;
   }
