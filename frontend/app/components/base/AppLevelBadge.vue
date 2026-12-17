@@ -1,20 +1,13 @@
 <script setup lang="ts">
   import { computed } from 'vue';
+  import { normalizeLevel } from '~/constants/levels';
 
   interface LevelBadgeProps {
     level: string | null | undefined
   }
   const props = defineProps<LevelBadgeProps>();
 
-  const LEVELS = ['a1', 'a2', 'b1', 'b2', 'c1', 'c2'] as const;
-
-  export type Level = typeof LEVELS[number];
-
-
-  const normalized = computed(() => {
-    const value = props.level?.trim().toLowerCase();
-    return LEVELS.find((item) => item === value) ?? null;
-  });
+  const normalized = computed(() => normalizeLevel(props.level));
 </script>
 
 <template>
