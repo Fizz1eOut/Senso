@@ -1,4 +1,4 @@
-import { ref, computed, toRaw, watch } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { defineStore } from 'pinia';
 import { normalizeWord } from '~/utils/normalize-word';
 import { getAllWords, putWord, deleteWords } from '~/utils/words-db';
@@ -47,12 +47,11 @@ export const useWordsStore = defineStore('words', () => {
     })();
     return loadPromise;
   }
-
   async function persist(record: WordRecord) {
     try {
-      await putWord(toRaw(record));
+      await putWord(JSON.parse(JSON.stringify(record)));
     } catch (e) {
-      console.error('Failed to save the word', e);
+    console.error('Failed to save the word', e);
     }
   }
 
@@ -97,7 +96,8 @@ export const useWordsStore = defineStore('words', () => {
   }
 
   async function applyStatus(word: string, next: WordStatus | null): Promise<SaveResult> {
-    if (!auth.isAuthenticated || !auth.user) return { ok: false, reason: 'unauthorized' };
+    const userId = auth.userId;
+    if (!userId) return { ok: false, reason: 'unauthorized' };
 
     const record = records.value.find((r) => r.word === word);
     if (!record) return { ok: false, reason: 'error' };
@@ -109,17 +109,17 @@ export const useWordsStore = defineStore('words', () => {
     }
 
     const prev = { status: record.status, savedAt: record.savedAt, learnedAt: record.learnedAt };
-    Object.assign(record, statusFields(record, next));
+  Object.assign(record, statusFields(record, next));
 
-    const { error } = await saveUserWordStatus(auth.user.id, record, next);
-    if (error) {
-      Object.assign(record, prev);
-      return { ok: false, reason: 'error' };
-    }
+  const { error } = await saveUserWordStatus(userId, record, next);
+  if (error) {
+    Object.assign(record, prev);
+    return { ok: false, reason: 'error' };
+  }
 
-    await persist(record);
-    await cleanup();
-    return { ok: true };
+  await persist(record);
+  await cleanup();
+  return { ok: true };
   }
 
   function toggleFavorite(word: string): Promise<SaveResult> {
@@ -133,9 +133,11 @@ export const useWordsStore = defineStore('words', () => {
   }
 
   async function syncFromServer() {
+    if (!auth.userId) return;
     await load();
 
     const { data, error } = await fetchUserWords();
+    console.log('[sync] user:', auth.userId, 'server rows:', data?.length, 'error:', error);
     if (error || !data) {
       console.error('Failed to sync words', error);
       return;
@@ -150,15 +152,18 @@ export const useWordsStore = defineStore('words', () => {
     isSynced.value = false;
   }
 
+  if (import.meta.client) {
   watch(
-    () => auth.user?.id,
+    () => auth.userId,
     async (id, prevId) => {
+      console.log('[watch] id:', id, 'prevId:', prevId);
       await load();
       if (id) await syncFromServer();
       else if (prevId) await resetStatuses();
     },
     { immediate: true },
   );
+  }
 
   return {
     records, history, favorites, learned, isSynced,
