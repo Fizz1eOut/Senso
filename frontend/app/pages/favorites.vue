@@ -71,6 +71,11 @@
       </app-container>
     </div>
 
+    <div v-else class="favorite-words__empty">
+      <app-title>No favorites yet</app-title>
+      <p>Tap the star on any word to save it here.</p>
+    </div>
+
     <div class="favorite-words__stage">
       <transition name="sheet">
         <div v-if="selectedEntry" class="favorite-words__sheet">
@@ -95,6 +100,15 @@
 </template>
 
 <style scoped>
+  .favorite-words__empty {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    gap: 10px;
+    height: 100dvh;
+    color: var(--text-secondary);
+  }
   .favorite-words__level--filter {
     margin-top: var(--space-md);
   }
