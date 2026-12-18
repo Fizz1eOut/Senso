@@ -10,10 +10,15 @@ export const useAuthStore = defineStore('auth', () => {
 
   const user = computed(() => supabaseUser.value);
 
+  const userId = computed<string | null>(() => {
+    const u = supabaseUser.value as { sub?: string; id?: string } | null;
+    return u?.sub ?? u?.id ?? null;
+  });
+
   const isAuthenticated = computed(() => !!supabaseUser.value);
 
   const userName = computed(() => user.value?.user_metadata?.name ?? '');
-  
+
   const userInitial = computed(() =>
     (userName.value || user.value?.email || '?').charAt(0).toUpperCase()
   );
@@ -36,5 +41,5 @@ export const useAuthStore = defineStore('auth', () => {
     return { success: true };
   };
 
-  return { user, userName, userInitial, isAuthenticated, signIn, signUp, signOut };
+  return { user, userId, userName, userInitial, isAuthenticated, signIn, signUp, signOut };
 });
