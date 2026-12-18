@@ -1,9 +1,11 @@
-import { ref, computed, toRaw } from 'vue';
+import { ref, computed, toRaw, watch } from 'vue';
 import { defineStore } from 'pinia';
 import { normalizeWord } from '~/utils/normalize-word';
 import { getAllWords, putWord, deleteWords } from '~/utils/words-db';
+import { statusFields, mergeServerWords, withoutStatus } from '~/utils/word-records';
 import { useAuthStore } from '~/stores/authStore';
-import { upsertUserWord, deleteUserWord, fetchEntryIdByWord } from '~/api/user-words';
+import { fetchUserWords, saveUserWordStatus } from '~/api/user-words';
+import { fetchEntryIdByWord } from '~/api/dictionary-entries';
 import type { DictionaryEntry } from '~/types/word.types';
 import type { WordRecord, WordStatus, SaveResult } from '~/types/word-record.types';
 
@@ -12,6 +14,8 @@ const HISTORY_LIMIT = 7;
 export const useWordsStore = defineStore('words', () => {
   const auth = useAuthStore();
   const records = ref<WordRecord[]>([]);
+  const isSynced = ref(false);
+  let loadPromise: Promise<void> | null = null;
 
   const history = computed(() =>
     [...records.value]
@@ -31,14 +35,17 @@ export const useWordsStore = defineStore('words', () => {
       .sort((a, b) => (b.learnedAt ?? 0) - (a.learnedAt ?? 0)),
   );
 
-  const getRecord = (word: string) => records.value.find(r => r.word === word);
+  const getRecord = (word: string) => records.value.find((r) => r.word === word);
 
-  async function load() {
-    try {
-      records.value = await getAllWords();
-    } catch (e) {
-      console.error('Не удалось прочитать слова', e);
-    }
+  function load() {
+    loadPromise ??= (async () => {
+      try {
+        records.value = await getAllWords();
+      } catch (e) {
+        console.error('Could not read the words', e);
+      }
+    })();
+    return loadPromise;
   }
 
   async function persist(record: WordRecord) {
@@ -48,7 +55,6 @@ export const useWordsStore = defineStore('words', () => {
       console.error('Failed to save the word', e);
     }
   }
-
 
   async function cleanup() {
     const inHistory = new Set(history.value.map((r) => r.word));
@@ -65,6 +71,11 @@ export const useWordsStore = defineStore('words', () => {
     }
   }
 
+  async function replaceRecords(next: WordRecord[]) {
+    records.value = next;
+    await Promise.all(next.map(persist));
+    await cleanup();
+  }
 
   async function recordSearch(entry: DictionaryEntry) {
     const key = normalizeWord(entry.word);
@@ -98,28 +109,9 @@ export const useWordsStore = defineStore('words', () => {
     }
 
     const prev = { status: record.status, savedAt: record.savedAt, learnedAt: record.learnedAt };
+    Object.assign(record, statusFields(record, next));
 
-    if (next === null) {
-      record.status = null;
-      record.savedAt = null;
-      record.learnedAt = null;
-    } else {
-      record.status = next;
-      record.savedAt = next === 'learning' ? Date.now() : (record.savedAt ?? Date.now());
-      record.learnedAt = next === 'learned' ? Date.now() : null;
-    }
-
-    const userId = auth.user.id;
-    const { error } = next === null
-      ? await deleteUserWord(userId, record.entry.id)
-      : await upsertUserWord({
-        userId,
-        entryId: record.entry.id,
-        status: next,
-        savedAt: record.savedAt!,
-        learnedAt: record.learnedAt,
-      });
-
+    const { error } = await saveUserWordStatus(auth.user.id, record, next);
     if (error) {
       Object.assign(record, prev);
       return { ok: false, reason: 'error' };
@@ -131,18 +123,46 @@ export const useWordsStore = defineStore('words', () => {
   }
 
   function toggleFavorite(word: string): Promise<SaveResult> {
-    const record = records.value.find((r) => r.word === word);
+    const record = getRecord(word);
     return applyStatus(word, record?.status === 'learning' ? null : 'learning');
   }
 
   async function setStatus(word: string, status: WordStatus): Promise<SaveResult> {
-    const record = records.value.find((r) => r.word === word);
-    if (record?.status === status) return { ok: true };
+    if (getRecord(word)?.status === status) return { ok: true };
     return applyStatus(word, status);
   }
 
+  async function syncFromServer() {
+    await load();
+
+    const { data, error } = await fetchUserWords();
+    if (error || !data) {
+      console.error('Failed to sync words', error);
+      return;
+    }
+
+    await replaceRecords(mergeServerWords(records.value, data));
+    isSynced.value = true;
+  }
+
+  async function resetStatuses() {
+    await replaceRecords(records.value.map(withoutStatus));
+    isSynced.value = false;
+  }
+
+  watch(
+    () => auth.user?.id,
+    async (id, prevId) => {
+      await load();
+      if (id) await syncFromServer();
+      else if (prevId) await resetStatuses();
+    },
+    { immediate: true },
+  );
+
   return {
-    records, history, favorites, learned,
-    load, recordSearch, toggleFavorite, setStatus, getRecord
+    records, history, favorites, learned, isSynced,
+    load, syncFromServer, resetStatuses,
+    recordSearch, toggleFavorite, setStatus, getRecord,
   };
 });
