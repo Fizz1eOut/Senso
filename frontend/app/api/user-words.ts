@@ -1,18 +1,22 @@
-import { useSupabaseClient } from '#imports';
-import type { Database } from '../../types/database';
+import { client } from '~/api/client';
+import { mapUserWordRow } from '~/utils/map-user-word-row';
+import type { WordRecord, WordStatus } from '~/types/word-record.types';
 
-const client = () => useSupabaseClient<Database>();
-
-export const fetchUserWords = () =>
-  client()
+export const fetchUserWords = async () => {
+  const { data, error } = await client()
     .from('user_words')
     .select('status, saved_at, learned_at, entry:dictionary_entries(*)')
     .order('saved_at', { ascending: false });
 
+  if (error || !data) return { data: null, error };
+
+  return { data: data.flatMap((row) => mapUserWordRow(row) ?? []), error: null };
+};
+
 export const upsertUserWord = (p: {
   userId: string;
   entryId: string;
-  status: 'learning' | 'learned';
+  status: WordStatus;
   savedAt: number;
   learnedAt: number | null;
 }) =>
@@ -27,12 +31,13 @@ export const upsertUserWord = (p: {
 export const deleteUserWord = (userId: string, entryId: string) =>
   client().from('user_words').delete().match({ user_id: userId, entry_id: entryId });
 
-export const fetchEntryIdByWord = async (normalizedWord: string) => {
-  const { data } = await client()
-    .from('dictionary_entries')
-    .select('id')
-    .eq('normalized_word', normalizedWord)
-    .limit(1)
-    .maybeSingle();
-  return data?.id ?? null;
-};
+export const saveUserWordStatus = (userId: string, record: WordRecord, next: WordStatus | null) =>
+  next === null
+    ? deleteUserWord(userId, record.entry.id)
+    : upsertUserWord({
+      userId,
+      entryId: record.entry.id,
+      status: next,
+      savedAt: record.savedAt!,
+      learnedAt: record.learnedAt,
+    });
