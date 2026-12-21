@@ -65,6 +65,7 @@
             :key="record.word"
             :record="record"
             class="favorite-words__item"
+            :class="{ 'is-active': record.word === selectedKey }"
             @select="selectedKey = $event"
           />
         </div>
@@ -121,6 +122,12 @@
   .favorite-words.has-selected {
     display: flex;
     align-items: flex-start;
+  }
+  :deep(.underlay) {
+    transition: border var(--transition-fast);
+  }
+  .favorite-words__item.is-active :deep(.underlay) {
+    border: 1px solid var(--border-focus);
   }
   .favorite-words__group {
     display: grid;
