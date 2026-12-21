@@ -18,5 +18,5 @@ export function useMediaQuery(query: string) {
     mediaQueryList?.removeEventListener('change', handleChange);
   });
 
-  return { matches };
+  return matches;
 }
