@@ -47,11 +47,12 @@ export const useWordsStore = defineStore('words', () => {
     })();
     return loadPromise;
   }
+
   async function persist(record: WordRecord) {
     try {
       await putWord(JSON.parse(JSON.stringify(record)));
     } catch (e) {
-    console.error('Failed to save the word', e);
+      console.error('Failed to save the word', e);
     }
   }
 
@@ -109,17 +110,17 @@ export const useWordsStore = defineStore('words', () => {
     }
 
     const prev = { status: record.status, savedAt: record.savedAt, learnedAt: record.learnedAt };
-  Object.assign(record, statusFields(record, next));
+    Object.assign(record, statusFields(record, next));
 
-  const { error } = await saveUserWordStatus(userId, record, next);
-  if (error) {
-    Object.assign(record, prev);
-    return { ok: false, reason: 'error' };
-  }
+    const { error } = await saveUserWordStatus(userId, record, next);
+    if (error) {
+      Object.assign(record, prev);
+      return { ok: false, reason: 'error' };
+    }
 
-  await persist(record);
-  await cleanup();
-  return { ok: true };
+    await persist(record);
+    await cleanup();
+    return { ok: true };
   }
 
   function toggleFavorite(word: string): Promise<SaveResult> {
@@ -137,7 +138,6 @@ export const useWordsStore = defineStore('words', () => {
     await load();
 
     const { data, error } = await fetchUserWords();
-    console.log('[sync] user:', auth.userId, 'server rows:', data?.length, 'error:', error);
     if (error || !data) {
       console.error('Failed to sync words', error);
       return;
@@ -153,16 +153,15 @@ export const useWordsStore = defineStore('words', () => {
   }
 
   if (import.meta.client) {
-  watch(
-    () => auth.userId,
-    async (id, prevId) => {
-      console.log('[watch] id:', id, 'prevId:', prevId);
-      await load();
-      if (id) await syncFromServer();
-      else if (prevId) await resetStatuses();
-    },
-    { immediate: true },
-  );
+    watch(
+      () => auth.userId,
+      async (id, prevId) => {
+        await load();
+        if (id) await syncFromServer();
+        else if (prevId) await resetStatuses();
+      },
+      { immediate: true },
+    );
   }
 
   return {
