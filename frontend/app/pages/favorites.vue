@@ -4,6 +4,7 @@
   import { useWordsStore } from '~/stores/wordsStore';
   import { useMediaQuery } from '~/composables/useMediaQuery';
   import { normalizeLevel, type Level } from '~/constants/levels';
+  import type { SortValue } from '~/constants/sort';
   import WordLevelFilter from '~/components/content/word/WordLevelFilter.vue';
   import WordDetails from '~/components/content/word/word-details/WordDetails.vue';
   import WordMiniCard from '~/components/content/word/WordMiniCard.vue';
@@ -11,6 +12,9 @@
   import AppDivider from '~/components/base/AppDivider.vue';
   import AppContainer from '~/components/base/AppContainer.vue';
   import AppSlider from '~/components/base/AppSlider.vue';
+  import WordSort from '~/components/content/word/WordSort.vue';
+
+  type FavoriteRecord = (typeof favorites.value)[number];
 
   const wordsStore = useWordsStore();
   const { favorites } = storeToRefs(wordsStore);
@@ -18,13 +22,36 @@
   const activeLevel = ref<Level | null>(null);
   const selectedKey = ref<string | null>(null);
   const isMobile = useMediaQuery('(max-width: 991px)');
+  const sort = ref<SortValue>('added-desc');
+
+  const order = computed(() => new Map(favorites.value.map((r, i) => [r.word, i])));
+  const addedTime = (record: FavoriteRecord) => -(order.value.get(record.word) ?? 0);
+  
+  const sortedFavorites = computed(() => {
+    const list = [...favorites.value];
+
+    switch (sort.value) {
+      case 'added-asc':
+        return list.sort((a, b) => addedTime(a) - addedTime(b));
+      case 'frequency-desc':
+        return list.sort(
+          (a, b) => (b.entry.frequency ?? 0) - (a.entry.frequency ?? 0) || addedTime(b) - addedTime(a),
+        );
+      case 'frequency-asc':
+        return list.sort(
+          (a, b) => (a.entry.frequency ?? 0) - (b.entry.frequency ?? 0) || addedTime(b) - addedTime(a),
+        );
+      default: // added-desc
+        return list.sort((a, b) => addedTime(b) - addedTime(a));
+    }
+  });
 
   const levels = computed(() => favorites.value.map((item) => item.entry.level));
 
   const filteredFavorites = computed(() =>
     activeLevel.value
-      ? favorites.value.filter((item) => normalizeLevel(item.entry.level) === activeLevel.value)
-      : favorites.value,
+      ? sortedFavorites.value.filter((item) => normalizeLevel(item.entry.level) === activeLevel.value)
+      : sortedFavorites.value,
   );
 
   const selectedIndex = computed(() =>
@@ -51,11 +78,10 @@
       <app-container>
         <div class="favorite-words__header">
           <app-title>Saved words</app-title>
-          <word-level-filter 
-            v-model="activeLevel" 
-            :levels="levels" 
-            class="favorite-words__level--filter" 
-          />
+          <div class="favorite-words__controls">
+            <word-level-filter v-model="activeLevel" :levels="levels" />
+            <word-sort v-model="sort" />
+          </div>
           <app-divider />
         </div>
 
@@ -109,6 +135,11 @@
     gap: 10px;
     height: 100dvh;
     color: var(--text-secondary);
+  }
+  .favorite-words__controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
   }
   .favorite-words__level--filter {
     margin-top: var(--space-md);
