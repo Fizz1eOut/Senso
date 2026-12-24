@@ -1,22 +1,29 @@
 <script setup lang="ts">
   import { SORT_OPTIONS, type SortValue } from '~/constants/sort';
+  import AppSelect from '~/components/inputs/AppSelect.vue';
 
   const model = defineModel<SortValue>({ default: 'added-desc' });
+
+  function onUpdate(value: unknown) {
+    model.value = value as SortValue;
+  }
 </script>
 
 <template>
-  <label class="word-sort">
-    <span class="word-sort__label">Sort</span>
-    <select v-model="model" class="word-sort__select">
-      <option v-for="option in SORT_OPTIONS" :key="option.value" :value="option.value">
-        {{ option.label }}
-      </option>
-    </select>
-  </label>
+  <div class="word-sort">
+    <app-select
+      :model-value="model"
+      :options="[...SORT_OPTIONS]"
+      value-key="value"
+      label-key="label"
+      @update:model-value="onUpdate"
+    />
+  </div>
 </template>
 
 <style scoped>
   .word-sort {
+    min-width: 170px;
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -31,5 +38,10 @@
     color: var(--text-primary, inherit);
     font: inherit;
     cursor: pointer;
+  }
+  @media (max-width: 480px) {
+    .word-sort {
+      min-width: 100%;
+    }
   }
 </style>
