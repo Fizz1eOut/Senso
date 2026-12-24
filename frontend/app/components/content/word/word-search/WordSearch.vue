@@ -60,6 +60,15 @@
           color="var(--text-muted)" 
         />
       </template>
+      <template v-if="model && !loading" #icon-after>
+        <app-icon 
+          name="cross" 
+          size="var(--fs-md)" 
+          color="var(--text-muted)"
+          class="cross"
+          @click="model = ''"
+        />
+      </template>
     </app-input>
 
     <word-search-suggestions
@@ -71,4 +80,12 @@
 </template>
 
 <style scoped>
+  .cross {
+    width: var(--fs-md);
+    height: var(--fs-md);
+    cursor: pointer;
+  }
+  :deep(.has-icon-after .input ) {
+    padding: 0 30px 0 30px;
+  }
 </style>
