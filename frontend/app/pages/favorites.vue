@@ -137,9 +137,11 @@
     color: var(--text-secondary);
   }
   .favorite-words__controls {
+    margin-top: var(--space-md);
     display: flex;
     align-items: center;
     gap: 10px;
+    flex-wrap: wrap;
   }
   .favorite-words__level--filter {
     margin-top: var(--space-md);
