@@ -23,6 +23,8 @@
     return LEVELS.filter((level => counts.value.has(level)));
   });
 
+  const total = computed(() => props.levels.length);
+
   watch(options, (value) => {
     if (model.value && !value.includes(model.value)) model.value = null;
   });
@@ -38,6 +40,7 @@
       @click="model = null"
     >
       All
+      <span class="level-filter__count">{{ total }}</span>
     </app-button>
 
     <app-button
