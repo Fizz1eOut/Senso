@@ -14,7 +14,7 @@
 </script>
 
 <template>
-  <div v-if="store.records.length" class="recent">
+  <div v-if="store.recent.length" class="recent">
     <div class="recent__header">
       <h3 class="recent__title">Recent searches</h3>
       <NuxtLink to="/history">
@@ -23,7 +23,7 @@
     </div>
     <div class="recent__body">
       <word-mini-card
-        v-for="record in store.records"
+        v-for="record in store.recent"
         :key="record.word"
         :record="record"
         @select="emit('select', $event)"
