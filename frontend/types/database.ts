@@ -35,6 +35,12 @@ type UserWordRow = {
   learned_at: string | null;
 };
 
+type SearchHistoryRow = {
+  user_id: string;
+  entry_id: string;
+  searched_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -62,6 +68,22 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: 'user_words_entry_id_fkey';
+            columns: ['entry_id'];
+            isOneToOne: false;
+            referencedRelation: 'dictionary_entries';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+
+            search_history: {
+        Row: SearchHistoryRow;
+        Insert: Omit<SearchHistoryRow, 'searched_at'> &
+          Partial<Pick<SearchHistoryRow, 'searched_at'>>;
+        Update: Partial<SearchHistoryRow>;
+        Relationships: [
+          {
+            foreignKeyName: 'search_history_entry_id_fkey';
             columns: ['entry_id'];
             isOneToOne: false;
             referencedRelation: 'dictionary_entries';
