@@ -17,11 +17,14 @@ export const useWordsStore = defineStore('words', () => {
   const isSynced = ref(false);
   let loadPromise: Promise<void> | null = null;
 
-  const history = computed(() =>
-    [...records.value]
-      .sort((a, b) => b.searchedAt - a.searchedAt)
-      .slice(0, HISTORY_LIMIT),
+  
+  const allHistory = computed(() =>
+    records.value
+      .filter((r) => r.searchedAt)
+      .sort((a, b) => b.searchedAt - a.searchedAt),
   );
+  const recent = computed(() => allHistory.value.slice(0, HISTORY_LIMIT));
+  const history = computed(() => (auth.userId ? allHistory.value : recent.value));
 
   const favorites = computed(() =>
     records.value
@@ -57,7 +60,8 @@ export const useWordsStore = defineStore('words', () => {
   }
 
   async function cleanup() {
-    const inHistory = new Set(history.value.map((r) => r.word));
+    if (auth.userId) return;
+    const inHistory = new Set(recent.value.map((r) => r.word));
     const stale = records.value.filter(
       (r) => !inHistory.has(r.word) && r.status === null,
     );
@@ -165,7 +169,7 @@ export const useWordsStore = defineStore('words', () => {
   }
 
   return {
-    records, history, favorites, learned, isSynced,
+    records, recent, history, favorites, learned, isSynced,
     load, syncFromServer, resetStatuses,
     recordSearch, toggleFavorite, setStatus, getRecord,
   };
