@@ -2,10 +2,12 @@ import { ref, computed, watch } from 'vue';
 import { defineStore } from 'pinia';
 import { normalizeWord } from '~/utils/normalize-word';
 import { getAllWords, putWord, deleteWords } from '~/utils/words-db';
-import { statusFields, mergeServerWords, withoutStatus } from '~/utils/word-records';
+import { statusFields, mergeServerWords } from '~/utils/word-records';
 import { useAuthStore } from '~/stores/authStore';
 import { fetchUserWords, saveUserWordStatus } from '~/api/user-words';
 import { fetchEntryIdByWord } from '~/api/dictionary-entries';
+import { fetchHistory } from '~/api/search-history';
+import { pushHistory, findUnsynced, mergeHistory } from '~/utils/history-sync';
 import type { DictionaryEntry } from '~/types/word.types';
 import type { WordRecord, WordStatus, SaveResult } from '~/types/word-record.types';
 
@@ -16,7 +18,6 @@ export const useWordsStore = defineStore('words', () => {
   const records = ref<WordRecord[]>([]);
   const isSynced = ref(false);
   let loadPromise: Promise<void> | null = null;
-
   
   const allHistory = computed(() =>
     records.value
@@ -97,6 +98,7 @@ export const useWordsStore = defineStore('words', () => {
 
     records.value = [record, ...records.value.filter((r) => r.word !== key)];
     await persist(record);
+    if (auth.userId) void pushHistory(auth.userId, [record]);
     await cleanup();
   }
 
@@ -148,12 +150,26 @@ export const useWordsStore = defineStore('words', () => {
     }
 
     await replaceRecords(mergeServerWords(records.value, data));
+    await syncHistory();
     isSynced.value = true;
   }
 
   async function resetStatuses() {
-    await replaceRecords(records.value.map(withoutStatus));
+    const keys = records.value.map((r) => r.word);
+    records.value = [];
     isSynced.value = false;
+    await deleteWords(keys);
+  }
+
+  async function syncHistory() {
+    const userId = auth.userId;
+    if (!userId) return;
+
+    const { items, error } = await fetchHistory();
+    if (error) return console.error('Failed to load history', error);
+
+    await pushHistory(userId, findUnsynced(records.value, items));
+    await replaceRecords(mergeHistory(records.value, items));
   }
 
   if (import.meta.client) {
@@ -171,6 +187,6 @@ export const useWordsStore = defineStore('words', () => {
   return {
     records, recent, history, favorites, learned, isSynced,
     load, syncFromServer, resetStatuses,
-    recordSearch, toggleFavorite, setStatus, getRecord,
+    recordSearch, toggleFavorite, setStatus, getRecord, syncHistory
   };
 });
