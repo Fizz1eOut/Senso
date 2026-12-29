@@ -12,7 +12,10 @@
 
   const visible = computed(() => store.history.slice(0, visibleCount.value));
 
-  onMounted(store.load);
+  onMounted(async () => {
+    await store.load();
+    await store.syncFromServer();
+  });
 </script>
 
 <template>
