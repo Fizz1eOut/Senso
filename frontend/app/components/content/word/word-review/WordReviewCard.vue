@@ -1,4 +1,7 @@
 <script setup lang="ts">
+  import { computed } from 'vue';
+  import { useWordActions } from '~/composables/useWordActions';
+  import { normalizeWord } from '~/utils/normalize-word';
   import type { WordRecord } from '~/types/word-record.types';
   import WordFrequency from '~/components/content/word/WordFrequency.vue';
   import AppLevelBadge from '~/components/base/AppLevelBadge.vue';
@@ -10,7 +13,14 @@
   interface WordReviewCard {
     record: WordRecord;
   }
-  defineProps<WordReviewCard>();
+  const props = defineProps<WordReviewCard>();
+
+  const emit = defineEmits<{
+    (e: 'practice'): void;
+  }>();
+
+  const key = computed(() => normalizeWord(props.record.word));
+  const { setStatus } = useWordActions(key);
 </script>
 
 <template>
@@ -29,7 +39,7 @@
           </div>
 
           <div class="review-card__actions">
-            <app-button primary>
+            <app-button primary @click="emit('practice')">
               <app-icon
                 name="play"
                 size="var(--fs-sm)"
@@ -37,7 +47,7 @@
               />
               <span class="practice">Practice</span>
             </app-button>
-            <app-button secondary>
+            <app-button secondary @click="setStatus('learning')">
               <app-icon
                 name="back-curved"
                 size="var(--fs-sm)"
