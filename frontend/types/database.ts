@@ -33,6 +33,11 @@ type UserWordRow = {
   status: 'learning' | 'learned';
   saved_at: string;
   learned_at: string | null;
+  box: number;
+  next_review_at: string | null;
+  last_reviewed_at: string | null;
+  review_count: number;
+  lapses: number;
 };
 
 type SearchHistoryRow = {
@@ -40,6 +45,26 @@ type SearchHistoryRow = {
   entry_id: string;
   searched_at: string;
 };
+
+type ReviewLogRow = {
+  id: string;
+  user_id: string;
+  entry_id: string;
+  reviewed_at: string;
+  exercise_type: 'flashcard' | 'choice' | 'cloze' | 'typing' | 'listening';
+  result: 'again' | 'good' | 'easy';
+  box_before: number;
+  box_after: number;
+};
+
+type UserWordOptional =
+  | 'saved_at'
+  | 'learned_at'
+  | 'box'
+  | 'next_review_at'
+  | 'last_reviewed_at'
+  | 'review_count'
+  | 'lapses';
 
 export type Database = {
   public: {
@@ -62,8 +87,7 @@ export type Database = {
 
       user_words: {
         Row: UserWordRow;
-        Insert: Omit<UserWordRow, 'saved_at' | 'learned_at'> &
-          Partial<Pick<UserWordRow, 'saved_at' | 'learned_at'>>;
+        Insert: Omit<UserWordRow, UserWordOptional> & Partial<Pick<UserWordRow, UserWordOptional>>;
         Update: Partial<UserWordRow>;
         Relationships: [
           {
@@ -76,7 +100,7 @@ export type Database = {
         ];
       };
 
-            search_history: {
+      search_history: {
         Row: SearchHistoryRow;
         Insert: Omit<SearchHistoryRow, 'searched_at'> &
           Partial<Pick<SearchHistoryRow, 'searched_at'>>;
@@ -84,6 +108,22 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: 'search_history_entry_id_fkey';
+            columns: ['entry_id'];
+            isOneToOne: false;
+            referencedRelation: 'dictionary_entries';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+
+      review_logs: {
+        Row: ReviewLogRow;
+        Insert: Omit<ReviewLogRow, 'id' | 'reviewed_at'> &
+          Partial<Pick<ReviewLogRow, 'id' | 'reviewed_at'>>;
+        Update: Partial<ReviewLogRow>;
+        Relationships: [
+          {
+            foreignKeyName: 'review_logs_entry_id_fkey';
             columns: ['entry_id'];
             isOneToOne: false;
             referencedRelation: 'dictionary_entries';
