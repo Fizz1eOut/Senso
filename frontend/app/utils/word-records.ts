@@ -1,22 +1,29 @@
 import { normalizeWord } from '~/utils/normalize-word';
 import type { WordRecord, WordStatus } from '~/types/word-record.types';
+import { startReview } from '~/utils/review-schedule';
 
-type StatusFields = Pick<WordRecord, 'status' | 'savedAt' | 'learnedAt'>;
-export type ServerWord = Pick<WordRecord, 'entry' | 'status' | 'savedAt' | 'learnedAt'>;
+type StatusFields = Pick<WordRecord, 'status' | 'savedAt' | 'learnedAt' | 'review'>;
+export type ServerWord = Pick<WordRecord, 'entry' | 'status' | 'savedAt' | 'learnedAt' | 'review'>;
+
 
 export const withoutStatus = (r: WordRecord): WordRecord => ({
   ...r,
   status: null,
   savedAt: null,
   learnedAt: null,
+  review: null,
 });
 
 export function statusFields(r: WordRecord, next: WordStatus | null, now = Date.now()): StatusFields {
-  if (next === null) return { status: null, savedAt: null, learnedAt: null };
+  if (next === null) return { status: null, savedAt: null, learnedAt: null, review: null };
+
+  const paused = r.review ? { ...r.review, nextReviewAt: null } : null;
+
   return {
     status: next,
     savedAt: next === 'learning' ? now : (r.savedAt ?? now),
     learnedAt: next === 'learned' ? now : null,
+    review: next === 'learned' ? startReview(r.review, now) : paused,
   };
 }
 
