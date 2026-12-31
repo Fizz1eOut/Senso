@@ -3,13 +3,21 @@ import { defineStore } from 'pinia';
 import { normalizeWord } from '~/utils/normalize-word';
 import { getAllWords, putWord, deleteWords } from '~/utils/words-db';
 import { statusFields, mergeServerWords } from '~/utils/word-records';
+import { answer, pickDue } from '~/utils/review-schedule';
 import { useAuthStore } from '~/stores/authStore';
-import { fetchUserWords, saveUserWordStatus } from '~/api/user-words';
+import { fetchUserWords, saveUserWordStatus, saveReview } from '~/api/user-words';
 import { fetchEntryIdByWord } from '~/api/dictionary-entries';
 import { fetchHistory } from '~/api/search-history';
+import { insertReviewLog } from '~/api/review-logs';
 import { pushHistory, findUnsynced, mergeHistory } from '~/utils/history-sync';
 import type { DictionaryEntry } from '~/types/word.types';
-import type { WordRecord, WordStatus, SaveResult } from '~/types/word-record.types';
+import type {
+  WordRecord,
+  WordStatus,
+  SaveResult,
+  ReviewResult,
+  ExerciseType,
+} from '~/types/word-record.types';
 
 const HISTORY_LIMIT = 7;
 
@@ -18,7 +26,7 @@ export const useWordsStore = defineStore('words', () => {
   const records = ref<WordRecord[]>([]);
   const isSynced = ref(false);
   let loadPromise: Promise<void> | null = null;
-  
+
   const allHistory = computed(() =>
     records.value
       .filter((r) => r.searchedAt)
@@ -106,7 +114,7 @@ export const useWordsStore = defineStore('words', () => {
     const userId = auth.userId;
     if (!userId) return { ok: false, reason: 'unauthorized' };
 
-    const record = records.value.find((r) => r.word === word);
+    const record = getRecord(word);
     if (!record) return { ok: false, reason: 'error' };
 
     if (!record.entry.id) {
@@ -115,7 +123,12 @@ export const useWordsStore = defineStore('words', () => {
       record.entry.id = id;
     }
 
-    const prev = { status: record.status, savedAt: record.savedAt, learnedAt: record.learnedAt };
+    const prev = {
+      status: record.status,
+      savedAt: record.savedAt,
+      learnedAt: record.learnedAt,
+      review: record.review,
+    };
     Object.assign(record, statusFields(record, next));
 
     const { error } = await saveUserWordStatus(userId, record, next);
@@ -137,6 +150,41 @@ export const useWordsStore = defineStore('words', () => {
   async function setStatus(word: string, status: WordStatus): Promise<SaveResult> {
     if (getRecord(word)?.status === status) return { ok: true };
     return applyStatus(word, status);
+  }
+
+  const getDue = () => pickDue(records.value);
+
+  async function answerReview(
+    word: string,
+    result: ReviewResult,
+    exercise: ExerciseType,
+  ): Promise<SaveResult> {
+    const userId = auth.userId;
+    if (!userId) return { ok: false, reason: 'unauthorized' };
+
+    const record = getRecord(word);
+    if (record?.status !== 'learned' || !record.review) return { ok: false, reason: 'error' };
+
+    const prev = record.review;
+    const next = answer(prev, result);
+
+    const { error } = await saveReview(userId, record.entry.id, next);
+    if (error) return { ok: false, reason: 'error' };
+
+    record.review = next;
+    await persist(record);
+
+    const { error: logError } = await insertReviewLog({
+      userId,
+      entryId: record.entry.id,
+      exercise,
+      result,
+      boxBefore: prev.box,
+      boxAfter: next.box,
+    });
+    if (logError) console.error('Failed to log the review', logError);
+
+    return { ok: true };
   }
 
   async function syncFromServer() {
@@ -187,6 +235,7 @@ export const useWordsStore = defineStore('words', () => {
   return {
     records, recent, history, favorites, learned, isSynced,
     load, syncFromServer, resetStatuses,
-    recordSearch, toggleFavorite, setStatus, getRecord, syncHistory
+    recordSearch, toggleFavorite, setStatus, getRecord, syncHistory,
+    getDue, answerReview,
   };
 });
