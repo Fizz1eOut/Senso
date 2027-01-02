@@ -29,9 +29,14 @@ export function answer(state: ReviewState, result: ReviewResult, now = Date.now(
   };
 }
 
-export function pickDue(records: WordRecord[], limit = 15, now = Date.now()) {
+export function isDue(record: WordRecord, now = Date.now()) {
+  const time = record.review?.nextReviewAt;
+  return time != null && time <= new Date(now).setHours(23, 59, 59, 999);
+}
+
+export function pickDue(records: WordRecord[], limit = 15) {
   return records
-    .filter((r) => r.status === 'learned' && r.review?.nextReviewAt != null && r.review.nextReviewAt <= now)
+    .filter((r) => r.status === 'learned' && isDue(r))
     .sort((a, b) => a.review!.nextReviewAt! - b.review!.nextReviewAt!)
     .slice(0, limit);
 }
