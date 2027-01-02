@@ -1,10 +1,12 @@
 <script setup lang="ts">
   import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
   import { useWordsStore } from '~/stores/wordsStore';
+  import { isDue } from '~/utils/review-schedule';
   import type { ReviewResult } from '~/types/word-record.types';
   import ReviewFlashcard from '~/components/content/word/word-review/word-review-flashcard/WordReviewFlashcard.vue';
   import AppButton from '~/components/base/AppButton.vue';
   import AppIcon from '~/components/base/AppIcon.vue';
+  import AppTitle from '~/components/base/AppTitle.vue';
 
   interface WordReviewSession {
     words: string[]
@@ -25,19 +27,17 @@
     current.value ? wordsStore.getRecord(current.value.word) : undefined,
   );
 
-  const isDue = (word: string) => {
-    const nextReviewAt = wordsStore.getRecord(word)?.review?.nextReviewAt;
-    return nextReviewAt != null && nextReviewAt <= Date.now();
-  };
-
   async function onAnswer(result: ReviewResult) {
     const item = current.value;
+
     if (!item || isSaving.value) return;
 
     isSaving.value = true;
     hasError.value = false;
 
-    if (!item.repeat && isDue(item.word)) {
+    const found = wordsStore.getRecord(item.word);
+
+    if (!item.repeat && found && isDue(found)) {
       const response = await wordsStore.answerReview(item.word, result, 'flashcard');
       if (!response.ok) {
         hasError.value = true;
@@ -47,7 +47,11 @@
     }
 
     queue.value.shift();
-    if (result === 'again') queue.value.push({ word: item.word, repeat: true });
+
+    if (result === 'again' && !item.repeat) {
+      queue.value.push({ word: item.word, repeat: true });
+    }
+
     step.value++;
     isSaving.value = false;
   }
@@ -81,7 +85,6 @@
       <div class="session__header">
         <div v-if="record" class="session__queue">Left: {{ queue.length }}</div>
         <app-button
-          type="button" 
           class="session__close" 
           @click="emit('finish')">
           <app-icon
@@ -103,6 +106,16 @@
           <p v-if="hasError" class="session__error">
             Failed to save the response; please try again.
           </p>
+        </div>
+
+        <div v-else class="session__done">
+          <app-title>Session complete!</app-title>
+          <p class="session__done-text">
+            You reviewed 
+            <span>{{ props.words.length }}</span>
+            {{ props.words.length === 1 ? 'word' : 'words' }}.
+          </p>
+          <app-button primary @click="emit('finish')">Done</app-button>
         </div>
       </div>
     </div>
@@ -135,6 +148,7 @@
   }
   .session__close {
     width: auto;
+    margin-left: auto;
   }
   .session__content {
     display: flex;
@@ -149,5 +163,19 @@
   }
   .session__error {
     color: var(--danger);
+  }
+  .session__done {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+  }
+  .session__done-text {
+    font-size: var(--space-md);
+    color: var(--text-secondary);
+  }
+  .session__done-text span {
+    color: var(--text-primary);
   }
 </style>
